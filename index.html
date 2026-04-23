@@ -5,23 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The Social Architect: Sentence Repair</title>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; display: flex; flex-direction: column; align-items: center; padding: 20px; }
-        #game-container { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); max-width: 800px; width: 100%; text-align: center; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        #game-container { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); max-width: 850px; width: 100%; text-align: center; }
         .theme-badge { display: inline-block; padding: 5px 15px; border-radius: 20px; font-size: 0.8em; font-weight: bold; margin-bottom: 10px; text-transform: uppercase; }
         .workplace { background: #e3f2fd; color: #1976d2; }
         .charity { background: #f1f8e9; color: #388e3c; }
-        h1 { color: #333; margin-top: 0; }
-        .instruction { color: #666; margin-bottom: 20px; font-style: italic; }
-        .sentence-display { font-size: 1.4em; margin: 30px 0; padding: 20px; border: 2px dashed #ddd; border-radius: 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-        .word { padding: 8px 12px; background: #fff; border: 1px solid #ccc; border-radius: 5px; cursor: pointer; transition: all 0.2s; }
-        .word:hover { background: #ffebee; border-color: #f44336; color: #f44336; }
+        .instruction { color: #555; margin-bottom: 20px; line-height: 1.5; }
+        .sentence-display { font-size: 1.3em; margin: 25px 0; padding: 20px; border: 2px dashed #bbb; border-radius: 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 60px; align-items: center;}
+        .word { padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; background: #fff; transition: 0.2s; }
+        .word:hover { background: #fee; border-color: #f44; }
         .word.removed { display: none; }
-        .pronoun-btn { padding: 12px 25px; margin: 5px; font-size: 1em; cursor: pointer; border: none; border-radius: 8px; background: #6200ee; color: white; transition: background 0.3s; }
+        .pronoun-btn { padding: 12px 20px; margin: 5px; font-size: 1em; cursor: pointer; border: none; border-radius: 8px; background: #6200ee; color: white; }
         .pronoun-btn:hover { background: #3700b3; }
-        #feedback { margin-top: 20px; font-weight: bold; height: 24px; }
-        .success { color: #4caf50; }
-        .error { color: #f44336; }
+        #feedback { margin-top: 20px; font-weight: bold; min-height: 25px; }
+        .success { color: #2e7d32; }
+        .error { color: #d32f2f; }
         .hidden { display: none; }
+        .slot { color: #6200ee; font-weight: bold; border-bottom: 2px solid #6200ee; padding: 0 10px; }
     </style>
 </head>
 <body>
@@ -29,126 +29,91 @@
 <div id="game-container">
     <div id="theme" class="theme-badge"></div>
     <h1>Sentence Repair Mission</h1>
-    <p class="instruction">Step 1: Choose the correct Relative Pronoun. <br>Step 2: <b>Click</b> the redundant word in the sentence to "delete" it!</p>
+    <p class="instruction"><b>Step 1:</b> Click a pronoun to fill the gap. <br><b>Step 2:</b> Click the <u>redundant</u> word (the one that shouldn't be there anymore) to delete it!</p>
 
-    <div id="stage-1">
-        <div id="button-group">
-            <button class="pronoun-btn" onclick="selectPronoun('who')">who</button>
-            <button class="pronoun-btn" onclick="selectPronoun('which')">which</button>
-            <button class="pronoun-btn" onclick="selectPronoun('whose')">whose</button>
-            <button class="pronoun-btn" onclick="selectPronoun('where')">where</button>
-        </div>
+    <div id="buttons">
+        <button class="pronoun-btn" onclick="setPronoun('who')">who</button>
+        <button class="pronoun-btn" onclick="setPronoun('which')">which</button>
+        <button class="pronoun-btn" onclick="setPronoun('whose')">whose</button>
+        <button class="pronoun-btn" onclick="setPronoun('where')">where</button>
+        <button class="pronoun-btn" onclick="setPronoun('whom')">whom</button>
     </div>
 
-    <div id="sentence-area" class="sentence-display">
-        </div>
-
+    <div id="sentence-area" class="sentence-display"></div>
     <div id="feedback"></div>
-    <button id="next-btn" class="pronoun-btn hidden" onclick="loadLevel()" style="background:#03dac6; color:#000;">Next Mission</button>
+    <button id="next-btn" class="pronoun-btn hidden" onclick="nextLevel()" style="background:#00c853;">Next Mission →</button>
 </div>
 
 <script>
     const levels = [
-        { 
-            theme: 'workplace', 
-            sentence: ["We", "found", "a", "manager", "[SLOT]", "he", "can", "lead", "the", "team."], 
-            correctPronoun: 'who', 
-            redundantWord: 'he' 
-        },
-        { 
-            theme: 'charity', 
-            sentence: ["This", "is", "the", "center", "[SLOT]", "volunteers", "work", "there."], 
-            correctPronoun: 'where', 
-            redundantWord: 'there' 
-        },
-        { 
-            theme: 'workplace', 
-            sentence: ["I", "emailed", "the", "client", "[SLOT]", "his", "company", "donates", "food."], 
-            correctPronoun: 'whose', 
-            redundantWord: 'his' 
-        },
-        { 
-            theme: 'charity', 
-            sentence: ["We", "packed", "boxes", "[SLOT]", "they", "contained", "warm", "clothes."], 
-            correctPronoun: 'which', 
-            redundantWord: 'they' 
-        }
+        { t: 'workplace', s: "We hired a manager [SLOT] he can lead the team.", p: 'who', r: 'he' },
+        { t: 'charity', s: "This is the center [SLOT] volunteers work there.", p: 'where', r: 'there' },
+        { t: 'workplace', s: "I emailed the client [SLOT] his company donates food.", p: 'whose', r: 'his' },
+        { t: 'charity', s: "We packed boxes [SLOT] they contained warm clothes.", p: 'which', r: 'they' },
+        { t: 'workplace', s: "The candidate [SLOT] you interviewed him is very talented.", p: 'whom', r: 'him' },
+        { t: 'charity', s: "This is the village [SLOT] the school was built there.", p: 'where', r: 'there' },
+        { t: 'workplace', s: "The project [SLOT] it was proposed by Jane was approved.", p: 'which', r: 'it' },
+        { t: 'charity', s: "The donor [SLOT] her money saved the park is here.", p: 'whose', r: 'her' },
+        { t: 'workplace', s: "The interns [SLOT] they started today are very helpful.", p: 'who', r: 'they' },
+        { t: 'charity', s: "The families [SLOT] we helped them were very grateful.", p: 'whom', r: 'them' }
     ];
 
-    let currentLevel = 0;
-    let selectedPronoun = "";
-    let wordDeleted = false;
+    let current = 0;
+    let selP = "";
+    let delW = false;
 
-    function loadLevel() {
-        if (currentLevel >= levels.length) {
-            document.getElementById('game-container').innerHTML = "<h1>Mission Complete!</h1><p>You have successfully repaired all the communication links.</p>";
-            return;
-        }
-
-        const lvl = levels[currentLevel];
-        const container = document.getElementById('sentence-area');
-        const themeBadge = document.getElementById('theme');
-        
-        container.innerHTML = "";
+    function render() {
+        const lvl = levels[current];
+        const area = document.getElementById('sentence-area');
+        document.getElementById('theme').innerText = lvl.t;
+        document.getElementById('theme').className = "theme-badge " + lvl.t;
         document.getElementById('feedback').innerText = "";
         document.getElementById('next-btn').classList.add('hidden');
-        themeBadge.innerText = lvl.theme;
-        themeBadge.className = "theme-badge " + lvl.theme;
-        
-        wordDeleted = false;
-        selectedPronoun = "";
+        selP = ""; delW = false;
 
-        lvl.sentence.forEach(word => {
-            const span = document.createElement('span');
-            if (word === "[SLOT]") {
-                span.innerText = "_______";
-                span.id = "slot";
-                span.className = "word-slot";
-                span.style.fontWeight = "bold";
-                span.style.color = "#6200ee";
-            } else {
-                span.innerText = word;
-                span.className = "word";
-                span.onclick = () => deleteWord(span, word);
-            }
-            container.appendChild(span);
-        });
+        area.innerHTML = lvl.s.split(" ").map(w => {
+            if(w === "[SLOT]") return `<span id="slot" class="slot">_______</span>`;
+            return `<span class="word" onclick="handleDel(this, '${w}')">${w}</span>`;
+        }).join("");
     }
 
-    function selectPronoun(p) {
-        selectedPronoun = p;
+    function setPronoun(p) {
+        selP = p;
         document.getElementById('slot').innerText = p;
-        checkWin();
+        check();
     }
 
-    function deleteWord(element, word) {
-        if (word === levels[currentLevel].redundantWord) {
-            element.classList.add('removed');
-            wordDeleted = true;
-            document.getElementById('feedback').innerText = "Redundant word removed!";
-            document.getElementById('feedback').className = "success";
-            checkWin();
+    function handleDel(el, w) {
+        // Remove punctuation for checking
+        let cleanW = w.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"");
+        if(cleanW.toLowerCase() === levels[current].r.toLowerCase()) {
+            el.classList.add('removed');
+            delW = true;
+            check();
         } else {
-            document.getElementById('feedback').innerText = "Oops! That word is needed for the sentence to make sense.";
+            document.getElementById('feedback').innerText = "Wait! That word is still needed.";
             document.getElementById('feedback').className = "error";
         }
     }
 
-    function checkWin() {
-        const lvl = levels[currentLevel];
-        if (selectedPronoun === lvl.correctPronoun && wordDeleted) {
-            document.getElementById('feedback').innerText = "Perfect! The link is established.";
+    function check() {
+        if(selP === levels[current].p && delW) {
+            document.getElementById('feedback').innerText = "Correct! The sentence is now accurate.";
             document.getElementById('feedback').className = "success";
             document.getElementById('next-btn').classList.remove('hidden');
-            currentLevel++;
-        } else if (selectedPronoun !== "" && selectedPronoun !== lvl.correctPronoun) {
-            document.getElementById('feedback').innerText = "Wrong pronoun! Think: Is it a person, thing, or place?";
+        } else if (selP !== "" && selP !== levels[current].p) {
+            document.getElementById('feedback').innerText = "Wrong pronoun! Try again.";
             document.getElementById('feedback').className = "error";
         }
     }
 
-    loadLevel();
-</script>
+    function nextLevel() {
+        current++;
+        if(current < levels.length) render();
+        else document.getElementById('game-container').innerHTML = "<h1>Excellent!</h1><p>You are a Master of Relative Clauses.</p>";
+    }
 
+    render();
+</script>
 </body>
 </html>

@@ -3,45 +3,77 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Social Architect: Sentence Repair</title>
+    <title>Connection Agent: Mission Success</title>
     <style>
-        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; display: flex; flex-direction: column; align-items: center; padding: 20px; }
-        #game-container { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); max-width: 850px; width: 100%; text-align: center; }
-        .theme-badge { display: inline-block; padding: 5px 15px; border-radius: 20px; font-size: 0.8em; font-weight: bold; margin-bottom: 10px; text-transform: uppercase; }
-        .workplace { background: #e3f2fd; color: #1976d2; }
-        .charity { background: #f1f8e9; color: #388e3c; }
-        .instruction { color: #555; margin-bottom: 20px; line-height: 1.5; }
-        .sentence-display { font-size: 1.3em; margin: 25px 0; padding: 20px; border: 2px dashed #bbb; border-radius: 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 60px; align-items: center;}
-        .word { padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; background: #fff; transition: 0.2s; }
-        .word:hover { background: #fee; border-color: #f44; }
-        .word.removed { display: none; }
-        .pronoun-btn { padding: 12px 20px; margin: 5px; font-size: 1em; cursor: pointer; border: none; border-radius: 8px; background: #6200ee; color: white; }
-        .pronoun-btn:hover { background: #3700b3; }
-        #feedback { margin-top: 20px; font-weight: bold; min-height: 25px; }
-        .success { color: #2e7d32; }
-        .error { color: #d32f2f; }
-        .hidden { display: none; }
-        .slot { color: #6200ee; font-weight: bold; border-bottom: 2px solid #6200ee; padding: 0 10px; }
+        :root { --primary: #6200ee; --workplace: #1976d2; --charity: #388e3c; --bg: #f8f9fa; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); display: flex; justify-content: center; padding: 20px; }
+        #game-box { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); max-width: 900px; width: 100%; text-align: center; position: relative; }
+        
+        /* Progress Bar */
+        #stat-bar { display: flex; justify-content: space-between; margin-bottom: 20px; font-weight: bold; color: #555; }
+        #progress-bg { height: 10px; background: #eee; border-radius: 5px; margin-bottom: 30px; overflow: hidden; }
+        #progress-fill { height: 100%; background: var(--primary); width: 0%; transition: 0.5s; }
+
+        .badge { display: inline-block; padding: 5px 15px; border-radius: 50px; font-size: 0.85rem; font-weight: bold; margin-bottom: 15px; color: white; }
+        .workplace { background: var(--workplace); }
+        .charity { background: var(--charity); }
+
+        .sentence-display { font-size: 1.5rem; margin: 30px 0; padding: 30px; border: 3px solid #f0f0f0; border-radius: 15px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; line-height: 2; }
+        .word { padding: 5px 12px; border: 1px solid #ddd; border-radius: 8px; cursor: pointer; transition: 0.2s; background: white; }
+        .word:hover { transform: translateY(-3px); box-shadow: 0 5px 10px rgba(0,0,0,0.1); border-color: #ff5252; color: #ff5252; }
+        .word.removed { opacity: 0; transform: scale(0.5); pointer-events: none; width: 0; padding: 0; margin: 0; }
+        
+        .btn-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 20px; }
+        .p-btn { padding: 12px 24px; border: none; border-radius: 12px; background: var(--primary); color: white; cursor: pointer; font-size: 1.1rem; font-weight: 600; transition: 0.3s; }
+        .p-btn:hover { filter: brightness(1.2); transform: scale(1.05); }
+        .p-btn:active { transform: scale(0.95); }
+
+        #feedback { min-height: 30px; margin: 20px 0; font-size: 1.1rem; font-weight: bold; }
+        .success-text { color: var(--charity); }
+        .error-text { color: #d32f2f; }
+        
+        #next-mission { background: #00c853; display: none; margin: 0 auto; }
+        .slot { color: var(--primary); border-bottom: 3px solid var(--primary); min-width: 80px; display: inline-block; }
+
+        /* Result Page Styles */
+        .result-card { padding: 40px; }
+        .score-circle { width: 150px; height: 150px; border-radius: 50%; border: 10px solid var(--primary); display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: bold; margin: 20px auto; color: var(--primary); }
     </style>
 </head>
 <body>
 
-<div id="game-container">
-    <div id="theme" class="theme-badge"></div>
-    <h1>Sentence Repair Mission</h1>
-    <p class="instruction"><b>Step 1:</b> Click a pronoun to fill the gap. <br><b>Step 2:</b> Click the <u>redundant</u> word (the one that shouldn't be there anymore) to delete it!</p>
+<div id="game-box">
+    <div id="game-ui">
+        <div id="stat-bar">
+            <span>Mission: <span id="current-task">1</span>/10</span>
+            <span>Agent Score: <span id="score">0</span></span>
+        </div>
+        <div id="progress-bg"><div id="progress-fill"></div></div>
 
-    <div id="buttons">
-        <button class="pronoun-btn" onclick="setPronoun('who')">who</button>
-        <button class="pronoun-btn" onclick="setPronoun('which')">which</button>
-        <button class="pronoun-btn" onclick="setPronoun('whose')">whose</button>
-        <button class="pronoun-btn" onclick="setPronoun('where')">where</button>
-        <button class="pronoun-btn" onclick="setPronoun('whom')">whom</button>
+        <div id="theme-display" class="badge"></div>
+        <h2 id="title">Repair the Connection</h2>
+        <p>1. Select the Pronoun &nbsp; 2. Click the <b>redundant</b> word to delete it.</p>
+
+        <div class="btn-grid">
+            <button class="p-btn" onclick="applyP('who')">who</button>
+            <button class="p-btn" onclick="applyP('which')">which</button>
+            <button class="p-btn" onclick="applyP('whose')">whose</button>
+            <button class="p-btn" onclick="applyP('where')">where</button>
+            <button class="p-btn" onclick="applyP('whom')">whom</button>
+        </div>
+
+        <div id="sentence-area" class="sentence-display"></div>
+        <div id="feedback"></div>
+        <button id="next-mission" class="p-btn" onclick="loadNext()">Next Mission →</button>
     </div>
 
-    <div id="sentence-area" class="sentence-display"></div>
-    <div id="feedback"></div>
-    <button id="next-btn" class="pronoun-btn hidden" onclick="nextLevel()" style="background:#00c853;">Next Mission →</button>
+    <div id="result-page" style="display:none;">
+        <h1 id="result-title">Evaluation Complete</h1>
+        <div class="score-circle" id="final-score">0</div>
+        <h3 id="rank-text"></h3>
+        <p id="summary-text"></p>
+        <button class="p-btn" onclick="location.reload()">Restart Training</button>
+    </div>
 </div>
 
 <script>
@@ -58,62 +90,92 @@
         { t: 'charity', s: "The families [SLOT] we helped them were very grateful.", p: 'whom', r: 'them' }
     ];
 
-    let current = 0;
-    let selP = "";
-    let delW = false;
+    let index = 0;
+    let score = 0;
+    let currentP = "";
+    let isDeleted = false;
 
-    function render() {
-        const lvl = levels[current];
+    function renderTask() {
+        const data = levels[index];
         const area = document.getElementById('sentence-area');
-        document.getElementById('theme').innerText = lvl.t;
-        document.getElementById('theme').className = "theme-badge " + lvl.t;
+        document.getElementById('theme-display').innerText = data.t.toUpperCase();
+        document.getElementById('theme-display').className = "badge " + data.t;
+        document.getElementById('current-task').innerText = index + 1;
         document.getElementById('feedback').innerText = "";
-        document.getElementById('next-btn').classList.add('hidden');
-        selP = ""; delW = false;
-
-        area.innerHTML = lvl.s.split(" ").map(w => {
+        document.getElementById('next-mission').style.display = "none";
+        
+        currentP = ""; isDeleted = false;
+        
+        area.innerHTML = data.s.split(" ").map(w => {
             if(w === "[SLOT]") return `<span id="slot" class="slot">_______</span>`;
-            return `<span class="word" onclick="handleDel(this, '${w}')">${w}</span>`;
+            return `<span class="word" onclick="handleWord(this, '${w}')">${w}</span>`;
         }).join("");
+
+        document.getElementById('progress-fill').style.width = (index / levels.length * 100) + "%";
     }
 
-    function setPronoun(p) {
-        selP = p;
+    function applyP(p) {
+        currentP = p;
         document.getElementById('slot').innerText = p;
-        check();
+        validate();
     }
 
-    function handleDel(el, w) {
-        // Remove punctuation for checking
-        let cleanW = w.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"");
-        if(cleanW.toLowerCase() === levels[current].r.toLowerCase()) {
+    function handleWord(el, w) {
+        let clean = w.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"").toLowerCase();
+        if(clean === levels[index].r.toLowerCase()) {
             el.classList.add('removed');
-            delW = true;
-            check();
+            isDeleted = true;
+            validate();
         } else {
-            document.getElementById('feedback').innerText = "Wait! That word is still needed.";
-            document.getElementById('feedback').className = "error";
+            showFeedback("Wait! That word is needed for the sentence structure.", "error-text");
+            score = Math.max(0, score - 5);
+            updateScore();
         }
     }
 
-    function check() {
-        if(selP === levels[current].p && delW) {
-            document.getElementById('feedback').innerText = "Correct! The sentence is now accurate.";
-            document.getElementById('feedback').className = "success";
-            document.getElementById('next-btn').classList.remove('hidden');
-        } else if (selP !== "" && selP !== levels[current].p) {
-            document.getElementById('feedback').innerText = "Wrong pronoun! Try again.";
-            document.getElementById('feedback').className = "error";
+    function validate() {
+        if(currentP === levels[index].p && isDeleted) {
+            showFeedback("Link Successful! Sentence is grammatically sound.", "success-text");
+            document.getElementById('next-mission').style.display = "block";
+            score += 100;
+            updateScore();
+        } else if (currentP !== "" && currentP !== levels[index].p) {
+            showFeedback("Incorrect Pronoun! Re-evaluate the target.", "error-text");
         }
     }
 
-    function nextLevel() {
-        current++;
-        if(current < levels.length) render();
-        else document.getElementById('game-container').innerHTML = "<h1>Excellent!</h1><p>You are a Master of Relative Clauses.</p>";
+    function showFeedback(msg, cls) {
+        const f = document.getElementById('feedback');
+        f.innerText = msg;
+        f.className = cls;
     }
 
-    render();
+    function updateScore() {
+        document.getElementById('score').innerText = score;
+    }
+
+    function loadNext() {
+        index++;
+        if(index < levels.length) renderTask();
+        else showResults();
+    }
+
+    function showResults() {
+        document.getElementById('game-ui').style.display = "none";
+        document.getElementById('result-page').style.display = "block";
+        document.getElementById('final-score').innerText = score;
+        
+        let rank = "";
+        let desc = "";
+        if(score >= 900) { rank = "Senior Liaison Officer"; desc = "Your command of relative clauses is elite. Professional communication is your strength."; }
+        else if(score >= 600) { rank = "Junior Coordinator"; desc = "Good effort! You can establish basic links but need more precision in editing."; }
+        else { rank = "Intern"; desc = "Keep practicing. Focus on removing those redundant subjects and objects!"; }
+        
+        document.getElementById('rank-text').innerText = "Rank: " + rank;
+        document.getElementById('summary-text').innerText = desc;
+    }
+
+    renderTask();
 </script>
 </body>
 </html>
